@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Camel Boat</title>
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body { font-family: system-ui, sans-serif; text-align: center; margin: 0; padding: 16px; background: #e8f4f8; }
+  h1 { margin: 0 0 8px; font-size: 1.4rem; }
+  button { font-size: 1.1rem; padding: 14px 22px; margin: 6px; border: none; border-radius: 14px; background: #0a7ea4; color: white; }
+  button:active { opacity: .7; }
+  #stop { background: #c0392b; }
+  #connect { background: #27ae60; }
+  #statut { margin: 8px 0 14px; font-weight: bold; }
+
+  .zone { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .bloc { display: flex; flex-direction: column; align-items: center; }
+  .bloc small { margin-top: 6px; color: #345; }
+
+  .joystick { position: relative; background: #fff; border: 3px solid #0a7ea4; border-radius: 60px; touch-action: none; }
+  .joystick.v { width: 90px; height: 240px; }
+  .joystick.h { width: 240px; height: 90px; }
+  .knob { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px;
+          border-radius: 50%; background: #0a7ea4; box-shadow: 0 2px 6px rgba(0,0,0,.35); pointer-events: none; }
+  .joystick::before { content: ""; position: absolute; background: #cfe3ea; pointer-events: none; }
+  .joystick.v::before { left: 50%; top: 14px; bottom: 14px; width: 2px; }
+  .joystick.h::before { top: 50%; left: 14px; right: 14px; height: 2px; }
+
+  .valeur { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <h1>🐪🚤 Camel Boat</h1>
+  <button id="connect">Connecter la micro:bit</button>
+  <div id="statut">Non connecté</div>
+
+  <div class="zone">
+    <div class="bloc">
+      <div class="joystick h" id="joyDir"><div class="knob"></div></div>
+      <small>Direction : <span class="valeur" id="vDir">0°</span></small>
+    </div>
+    <div class="bloc">
+      <div class="joystick v" id="joyMot"><div class="knob"></div></div>
+      <small>Moteur : <span class="valeur" id="vMot">0</span></small>
+    </div>
+  </div>
+
+  <div>
+    <button id="stop">⏹ STOP</button>
+    <button id="centre">🎯 Barre au milieu</button>
+  </div>
+
+<script>
+const UART_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const UART_RX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // écriture vers la micro:bit
+
+const MAX_VITESSE = 60;   // écart max par rapport à 90° pour le servo de propulsion (0 à 90)
+const MAX_ANGLE   = 45;   // débattement du gouvernail autour de 90° (45 -> de 45° à 135°)
+
+let rxChar = null;
+const statut = document.getElementById('statut');
+
+/* ---------- Envoi Bluetooth (file d'attente : on n'envoie que la dernière valeur) ---------- */
+const pending = {};
+let envoiEnCours = false;
+
+function envoyer(cle, msg) {
+  pending[cle] = msg;
+  vider();
+}
+
+async function ecrire(texte) {
+  const data = new TextEncoder().encode(texte + '\n');
+  try {
+    if (rxChar.writeValueWithoutResponse) await rxChar.writeValueWithoutResponse(data);
+    else await rxChar.writeValue(data);
+  } catch (e) {
+    await rxChar.writeValue(data);
+  }
+}
+
+async function vider() {
+  if (envoiEnCours || !rxChar) return;
+  envoiEnCours = true;
+  try {
+    while (Object.keys(pending).length) {
+      const cle = Object.keys(pending)[0];
+      const msg = pending[cle];
+      delete pending[cle];
+      await ecrire(msg);
+      await new Promise(r => setTimeout(r, 30));
+    }
+  } catch (e) {
+    statut.textContent = 'Erreur envoi : ' + e.message;
+  }
+  envoiEnCours = false;
+}
+
+/* ---------- Connexion ---------- */
+document.getElementById('connect').addEventListener('click', async () => {
+  try {
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'BBC micro:bit' }],
+      optionalServices: [UART_SERVICE]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      rxChar = null;
+      statut.textContent = 'Déconnecté';
+    });
+    statut.textContent = 'Connexion...';
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(UART_SERVICE);
+    rxChar = await service.getCharacteristic(UART_RX);
+    statut.textContent = 'Connecté à ' + device.name;
+  } catch (e) {
+    statut.textContent = 'Erreur : ' + e.message;
+  }
+});
+
+/* ---------- Joysticks ---------- */
+function creerJoystick(el, axe, rappel, onChange) {
+  const knob = el.querySelector('.knob');
+  let actif = false;
+
+  function placer(v) {              // v entre -1 et 1
+    const rect = el.getBoundingClientRect();
+    const rayon = (axe === 'v' ? rect.height : rect.width) / 2 - 35 - 6;
+    if (axe === 'v') knob.style.transform = `translateY(${-v * rayon}px)`;
+    else knob.style.transform = `translateX(${v * rayon}px)`;
+  }
+
+  function lire(e) {
+    const rect = el.getBoundingClientRect();
+    const rayon = (axe === 'v' ? rect.height : rect.width) / 2 - 35 - 6;
+    let v;
+    if (axe === 'v') v = ((rect.top + rect.height / 2) - e.clientY) / rayon;
+    else v = (e.clientX - (rect.left + rect.width / 2)) / rayon;
+    v = Math.max(-1, Math.min(1, v));
+    placer(v);
+    onChange(v);
+  }
+
+  el.addEventListener('pointerdown', e => { actif = true; el.setPointerCapture(e.pointerId); lire(e); });
+  el.addEventListener('pointermove', e => { if (actif) lire(e); });
+  const fin = () => {
+    if (!actif) return;
+    actif = false;
+    if (rappel) { placer(0); onChange(0); }
+  };
+  el.addEventListener('pointerup', fin);
+  el.addEventListener('pointercancel', fin);
+
+  return { reset() { placer(0); onChange(0); }, placer };
+}
+
+// Moteur : revient à 0 (arrêt) quand on lâche
+let dernierMot = null;
+const joyMot = creerJoystick(document.getElementById('joyMot'), 'v', true, v => {
+  const val = Math.round(v * MAX_VITESSE / 5) * 5;       // par pas de 5
+  document.getElementById('vMot').textContent = val;
+  if (val !== dernierMot) {
+    dernierMot = val;
+    envoyer('M', 'M' + val);
+  }
+});
+
+// Direction : reste en position quand on lâche (le bouton "Barre au milieu" recentre)
+let dernierDir = null;
+const joyDir = creerJoystick(document.getElementById('joyDir'), 'h', false, v => {
+  const val = Math.round(v * MAX_ANGLE / 3) * 3;         // par pas de 3°
+  document.getElementById('vDir').textContent = (val > 0 ? '+' : '') + val + '°';
+  if (val !== dernierDir) {
+    dernierDir = val;
+    envoyer('T', 'T' + (90 + val));
+  }
+});
+
+/* ---------- Boutons ---------- */
+document.getElementById('stop').addEventListener('click', () => {
+  joyMot.placer(0);
+  document.getElementById('vMot').textContent = '0';
+  dernierMot = 0;
+  envoyer('M', 'S');
+});
+
+document.getElementById('centre').addEventListener('click', () => {
+  joyDir.placer(0);
+  document.getElementById('vDir').textContent = '0°';
+  dernierDir = 0;
+  envoyer('T', 'C');
+});
+</script>
+</body>
+</html>
