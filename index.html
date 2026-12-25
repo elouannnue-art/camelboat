@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b28">
+<title>CAMEL BOAT — Pilotage</title>
+<style>
+:root{color-scheme:dark;--bg:#101b28;--panel:#172737;--line:#354b5e;--text:#f2f6f7;--muted:#a3b5c3;--green:#63e4cf;--amber:#ffc680;--red:#cf3e4c;--stick:clamp(128px,43dvh,234px)}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;color:var(--text);font:15px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 50% 0,#22374a 0,var(--bg) 67%);min-height:100dvh;overscroll-behavior:none}button,input{font:inherit}button{touch-action:manipulation;cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible,[role=slider]:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.app{width:min(100%,1080px);min-height:100dvh;margin:auto;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:46px}.brand{display:flex;align-items:center;gap:9px;white-space:nowrap}.mark{width:37px;height:37px;display:grid;place-items:center;background:var(--green);color:#152a32;border-radius:10px}.mark svg{width:25px;height:25px}.brand h1{font-size:clamp(17px,2.5vw,25px);line-height:1.04;letter-spacing:-.7px;margin:0;font-weight:850}.brand small{font-size:10px;color:var(--muted)}
+.status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;font-weight:750;white-space:nowrap}.dot{background:#8797a6;width:8px;height:8px;border-radius:50%}.status.on{color:var(--green)}.status.on .dot{background:var(--green)}.status.demo{color:var(--amber)}.status.demo .dot{background:var(--amber)}.links{display:flex;gap:6px;align-items:center}.btn{display:flex;align-items:center;justify-content:center;min-height:38px;border:1px solid var(--line);border-radius:8px;background:#23384a;color:var(--text);padding:7px 10px;font-size:12px;font-weight:750;white-space:nowrap}.btn.primary{background:var(--green);color:#102a31;border-color:transparent}.btn.outline{background:transparent}.btn:active:not(:disabled){filter:brightness(1.2)}
+.cockpit{display:grid;grid-template-columns:1fr minmax(150px,.76fr) 1fr;gap:10px;flex:1;align-items:stretch}.control{min-width:0;background:linear-gradient(150deg,#1c3042,#142433);border:1px solid var(--line);border-radius:13px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px}.control-head{display:flex;align-items:baseline;justify-content:space-between;gap:7px;width:100%}.control h2{margin:0;color:#c3d4df;font-size:12px;font-weight:750}.value{font-size:clamp(24px,4.2vw,39px);line-height:1;font-weight:800;letter-spacing:-1.6px;color:var(--green);font-variant-numeric:tabular-nums}.value small{font-size:13px;letter-spacing:0}.axis-caption{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+.stick-area{width:var(--stick);height:var(--stick);max-width:100%;position:relative;display:grid;place-items:center;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;border-radius:50%;border:1px solid #536a7d;background:radial-gradient(circle,#202f3e 0 15%,#142331 15% 30%,#1b2b39 30% 31%,#142331 31% 63%,#293e4f 64% 66%,#101e2b 67%);box-shadow:inset 0 4px 12px #0005,0 3px 8px #0004;flex-shrink:0}.stick-area[aria-disabled=true]{opacity:.60;cursor:not-allowed}.stick-area.active{border-color:var(--green);cursor:grabbing}.track{position:absolute;background:#4d6272;opacity:.65;border-radius:10px}.vertical .track{width:3px;height:72%}.horizontal .track{height:3px;width:72%}.track:after{content:"";position:absolute;background:#748c9e;border-radius:4px}.vertical .track:after{height:2px;width:18px;top:50%;left:-7px}.horizontal .track:after{width:2px;height:18px;left:50%;top:-7px}.knob{height:35%;width:35%;position:absolute;left:50%;top:50%;border-radius:50%;background:radial-gradient(circle at 35% 32%,#4a6678,#253d4d 60%,#192e3d);border:2px solid #83a8b8;box-shadow:0 6px 12px #0008,inset 0 0 0 6px #ffffff0b;transform:translate(-50%,-50%);pointer-events:none;display:grid;place-items:center;color:#cce1e8}.knob:after{content:"";width:32%;height:32%;border-radius:50%;background:#10232f;border:1px solid #6c8492}.active .knob{border-color:var(--green);box-shadow:0 0 16px #63e4cf55,0 6px 12px #0008}
+.labels{display:flex;justify-content:space-between;align-items:center;width:100%;color:var(--muted);font-size:10px;font-weight:700;gap:4px}.vertical .labels{display:none}.axis-mark{position:absolute;font-size:10px;color:#95aaba;font-weight:800;pointer-events:none}.n{top:5%}.s{bottom:5%}.w{left:5%}.e{right:5%}.axis-mark svg{width:15px;height:15px;display:block}
+.quick{width:100%;display:flex;gap:4px}.quick .btn{touch-action:none;flex:1;min-width:0;padding:5px 3px;font-size:11px;min-height:32px}.quick .btn.zero{flex:1.35;color:var(--green)}.wide{width:100%;min-height:32px;padding:5px 8px}
+.middle{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:7px}.telemetry{border:1px solid var(--line);background:#101f2d;border-radius:12px;padding:10px;display:grid;gap:8px}.telemetry-head{display:flex;align-items:center;justify-content:space-between;gap:5px;color:var(--muted);font-size:10px}.state{color:var(--text);font-size:12px;font-weight:750;line-height:1.3}.meter{height:7px;border-radius:10px;background:#324554;position:relative;overflow:hidden}.meter:after{content:"";position:absolute;left:50%;top:0;bottom:0;background:#b8c5cc;width:1px}.fill{height:100%;background:var(--green);width:0;position:absolute;left:50%}.heading{height:clamp(34px,11dvh,65px);width:100%;overflow:hidden;display:block}.note{font-size:10px;line-height:1.3;color:#b1c2cf;min-height:2.6em;overflow-wrap:anywhere;margin:0}.hold{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);cursor:pointer}.hold input{accent-color:var(--green);margin:0;flex-shrink:0;width:17px;height:17px}.hold strong{display:block;color:var(--text);font-size:11px}.hold input:checked+span strong{color:var(--amber)}
+.emergency{min-height:46px;background:#b92e40;border:1px solid #ff7786;border-radius:10px;color:white;font-size:12px;font-weight:850;display:flex;align-items:center;justify-content:center;gap:7px;text-align:center;padding:8px;line-height:1.2}.emergency svg{width:20px;flex-shrink:0}.emergency:disabled{opacity:.47}.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;color:var(--muted)}.foot span:first-child{max-width:75%}.portrait{display:none}.demo-note{color:var(--amber)}
+@media(orientation:portrait){:root{--stick:min(40vw,235px)}.top{flex-wrap:wrap}.links{width:100%}.links .btn{flex:1}.status{margin-left:auto}.cockpit{grid-template-columns:1fr 1fr}.middle{grid-column:1/-1;grid-row:2}.telemetry{grid-template-columns:1fr 1fr;align-items:center}.note{grid-column:1/-1}.emergency{min-height:54px}.control{padding:10px 6px}.control-head{flex-direction:column;align-items:center}.control h2{font-size:11px}.quick{flex-wrap:wrap}.quick .btn{min-width:28%}.portrait{display:block;color:var(--muted);font-size:11px;margin:2px 0}.foot{align-items:flex-start}}
+@media(orientation:landscape) and (max-height:420px){:root{--stick:clamp(115px,42dvh,176px)}.app{gap:6px}.control{padding:7px;gap:3px}.top{min-height:37px}.mark{width:32px;height:32px}.btn{min-height:33px;padding:5px 9px}.quick .btn,.wide{min-height:29px}.middle{gap:5px}.telemetry{padding:7px;gap:5px}.emergency{min-height:37px}.foot{font-size:9px}}
+@media(orientation:landscape) and (max-width:650px){.brand small{display:none}.top{gap:5px}.links{gap:4px}.links .btn{font-size:10px;padding:5px 6px}.cockpit{grid-template-columns:1fr minmax(125px,.8fr) 1fr;gap:5px}.control-head{gap:3px}.control h2{font-size:10px}.quick .btn{font-size:10px}.foot{font-size:9px}}
+</style>
+</head>
+<body><main class="app">
+<header class="top">
+<div class="brand"><div class="mark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3 24 20 16 17 8 20 16 3Z"/><path d="M3 23q6 5 13 0 7 5 13 0M6 28q5 3 10 0 5 3 10 0"/></svg></div><div><h1>CAMEL BOAT</h1><small>Télécommande de navigation</small></div></div>
+<div class="status" id="status"><i class="dot"></i><span id="statusText">HORS LIGNE</span></div>
+<div class="links"><button class="btn outline" id="demo">Démo</button><button class="btn primary" id="connect">Connecter</button><button class="btn" id="arm" disabled>Armer</button></div>
+</header>
+<p class="portrait">Tourne ton téléphone en paysage pour piloter avec les deux pouces.</p>
+<div class="cockpit">
+<section class="control">
+<div class="control-head"><h2>Propulsion · SR30</h2><output class="value" id="powerValue">0<small> %</small></output></div>
+<div class="axis-caption" id="direction">POINT MORT</div>
+<div class="stick-area vertical" id="throttle" role="slider" tabindex="0" aria-label="Joystick de propulsion" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical" aria-disabled="true"><div class="track"></div><span class="axis-mark n">▲</span><span class="axis-mark s">▼</span><div class="knob" id="throttleKnob"></div></div>
+<div class="labels"><span>▲ Avant</span><span>▼ Arrière</span></div>
+<div class="quick"><button class="btn" data-power="-100" aria-label="Marche arrière 100 %">−100</button><button class="btn" data-power="-50" aria-label="Marche arrière 50 %">−50</button><button class="btn zero" id="neutral">0 %</button><button class="btn" data-power="50" aria-label="Marche avant 50 %">+50</button><button class="btn" data-power="100" aria-label="Marche avant 100 %">+100</button></div>
+</section>
+<section class="middle" aria-label="État du bateau">
+<div class="telemetry"><div><div class="telemetry-head">État du système</div><div class="state" id="systemState">Hors ligne</div></div>
+<div><div class="telemetry-head"><span>Arrière</span><span id="driveTag">Neutre</span><span>Avant</span></div><div class="meter"><div class="fill" id="powerFill"></div></div></div>
+<svg class="heading" viewBox="0 0 130 60" aria-label="Consigne de barre"><path d="M16 42Q65 -12 114 42" stroke="#506779" stroke-width="2" fill="none" stroke-dasharray="3 5"/><path d="M65 47V8" stroke="#506779" stroke-dasharray="3 4"/><g id="needle"><path d="M65 12L72 23H68V46H62V23H58Z" fill="#63e4cf"/></g><circle cx="65" cy="47" r="5" fill="#63e4cf"/><text x="12" y="58" fill="#a3b5c3" font-size="9">G</text><text x="114" y="58" fill="#a3b5c3" font-size="9">D</text></svg>
+<p class="note" role="status" aria-live="polite" id="notice">Connecte la micro:bit, ou essaie le mode démo.</p></div>
+<label class="hold"><input type="checkbox" id="hold" disabled><span><strong>Maintien des gaz</strong><span id="holdHint">Relâcher = point mort</span></span></label>
+<button class="emergency" id="stop" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8Z"/><path d="M9 9h6v6H9Z" fill="currentColor"/></svg>ARRÊT D’URGENCE</button>
+</section>
+<section class="control">
+<div class="control-head"><h2>Gouvernail · SG90</h2><output class="value" id="angleValue">0°</output></div>
+<div class="axis-caption" id="steerDirection">BARRE À ZÉRO</div>
+<div class="stick-area horizontal" id="steering" role="slider" tabindex="0" aria-label="Joystick de direction" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0" aria-orientation="horizontal" aria-disabled="true"><div class="track"></div><span class="axis-mark w">◀</span><span class="axis-mark e">▶</span><div class="knob" id="steeringKnob"></div></div>
+<div class="labels"><span>Bâbord −30°</span><span>Tribord +30°</span></div>
+<button class="btn wide" id="center" disabled>Recentrer la barre</button>
+</section>
+</div>
+<footer class="foot"><span>Consignes non mesurées · sécurité micro:bit 800 ms</span><span>BBC micro:bit · DFROBOT</span></footer>
+</main>
+<script>
+'use strict';
+const SERVICE='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const IDS=['6e400003-b5a3-f393-e0a9-e50e24dcca9e','6e400002-b5a3-f393-e0a9-e50e24dcca9e'];
+const $=id=>document.getElementById(id);
+let device=null,writer=null,notifier=null,connected=false,armed=false,arming=false,connecting=false,power=0,angle=0,busy=false,urgent=false,epoch=0,rx='',armTimer=null;
+const encoder=new TextEncoder(),decoder=new TextDecoder();
+let demo=false,holdPower=false;
+const canDrive=()=>armed||demo;
+let sticks=[];
+function note(s){$('notice').textContent=s;}
+function status(){
+ $('status').classList.toggle('on',connected);$('status').classList.toggle('demo',demo);
+ $('statusText').textContent=demo?'DÉMO · HORS LIGNE':connected?'CONNECTÉ':connecting?'CONNEXION…':'HORS LIGNE';
+ $('connect').textContent=connected?'Déconnecter':'Connecter';$('connect').disabled=connecting;
+ $('demo').disabled=connected||connecting;$('demo').textContent=demo?'Quitter démo':'Démo';
+ $('arm').disabled=!connected||arming||(!armed&&(busy||urgent))||document.hidden;
+ $('arm').textContent=arming?'Armement…':armed?'Désarmer':'Armer';
+ $('systemState').textContent=demo?'Simulation uniquement':!connected?'Hors ligne':arming?'Attente de confirmation':armed?'Pilotage autorisé':'Connecté · désarmé';
+ $('throttle').setAttribute('aria-disabled',String(!canDrive()));$('steering').setAttribute('aria-disabled',String(!canDrive()));
+ $('neutral').disabled=!canDrive();$('center').disabled=!canDrive();$('hold').disabled=!canDrive();$('stop').disabled=!connected&&!demo;
+ document.querySelectorAll('[data-power]').forEach(b=>b.disabled=!canDrive());
+}
+function render(){
+ $('powerValue').innerHTML=(power>0?'+':'')+power+'<small> %</small>';
+ $('direction').textContent=power===0?'POINT MORT':power>0?'MARCHE AVANT':'MARCHE ARRIÈRE';
+ $('driveTag').textContent=power===0?'Neutre':power>0?'Avant':'Arrière';
+ $('powerFill').style.width=Math.abs(power)/2+'%';$('powerFill').style.left=power<0?(50-Math.abs(power)/2)+'%':'50%';
+ $('powerFill').style.background=power<0?'var(--amber)':'var(--green)';
+ $('angleValue').textContent=(angle>0?'+':'')+angle+'°';
+ $('steerDirection').textContent=angle===0?'BARRE À ZÉRO':angle<0?'BÂBORD':'TRIBORD';
+ $('needle').setAttribute('transform','rotate('+(angle*1.5)+' 65 47)');
+ $('throttleKnob').style.top=(50-power*.30)+'%';$('steeringKnob').style.left=(50+angle)+'%';
+ $('throttle').setAttribute('aria-valuenow',String(power));$('steering').setAttribute('aria-valuenow',String(angle));
+ $('hold').checked=holdPower;$('holdHint').textContent=holdPower?'Consigne conservée après relâchement':'Relâcher = point mort';
+}
+function frame(){return 'C'+String(power+100).padStart(3,'0')+String(angle+90).padStart(3,'0');}
+function clearArm(){clearTimeout(armTimer);armTimer=null;armed=false;arming=false;holdPower=false;cancelInputs();power=0;angle=0;render();status();}
+function lost(e){if(e&&e.target!==device)return;epoch++;connected=false;connecting=false;writer=null;notifier=null;urgent=false;busy=false;rx='';clearArm();note('Liaison interrompue : arrêt de sécurité attendu.');}
+function fail(e){if(device?.gatt?.connected)device.gatt.disconnect();lost();note('Erreur Bluetooth : '+(e.message||e)+' — reconnecte le bateau.');}
+async function rawWrite(s){
+ const c=writer;if(!c||!device?.gatt?.connected)throw Error('Liaison indisponible');
+ const b=encoder.encode(s+'\n');
+ if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(b);
+ else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(b);
+ else await c.writeValue(b);
+}
+function onData(e){
+ if(e.target!==notifier)return;rx+=decoder.decode(e.target.value);let n;
+ while((n=rx.indexOf('\n'))!==-1){
+  const line=rx.slice(0,n).trim();rx=rx.slice(n+1);
+  if(line==='ARM'&&arming&&!document.hidden){clearTimeout(armTimer);arming=false;armed=true;note('Armement confirmé.');status();pump();}
+  else if(line==='STOP'||line==='TIMEOUT'){clearArm();note(line==='TIMEOUT'?'Délai de sécurité dépassé. Réarme pour reprendre.':'Arrêt confirmé par la micro:bit.');}
+ }
+ if(rx.length>100)rx='';
+}
+async function pump(){
+ if(!connected||busy||(!urgent&&!armed))return;
+ const token=epoch;busy=true;status();
+ try{if(urgent){urgent=false;await rawWrite('X');}else if(!document.hidden){await rawWrite(frame());}}
+ catch(e){if(token===epoch)fail(e);}
+ finally{if(token===epoch){busy=false;status();if(urgent)pump();}}
+}
+function stop(){if(demo){demo=false;clearArm();note('Simulation arrêtée. Aucune commande Bluetooth envoyée.');return;}if(!connected)return;clearArm();urgent=true;note('Arrêt demandé…');status();pump();}
+async function connect(){
+ if(connected){stop();if(device?.gatt?.connected)device.gatt.disconnect();lost();return;}
+ if(demo){demo=false;clearArm();}
+ if(!navigator.bluetooth){note('Bluetooth Web indisponible : ouvre le site HTTPS dans Chrome Android.');return;}
+ connecting=true;status();note('');
+ try{
+  device=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'BBC micro:bit'},{services:[SERVICE]}],optionalServices:[SERVICE]});
+  device.addEventListener('gattserverdisconnected',lost);
+  const server=await device.gatt.connect(),service=await server.getPrimaryService(SERVICE);
+  const chars=await Promise.all(IDS.map(id=>service.getCharacteristic(id)));
+  writer=chars.find(c=>c.properties.write||c.properties.writeWithoutResponse);
+  notifier=chars.find(c=>c.properties.notify||c.properties.indicate);
+  if(!writer||!notifier)throw Error('Service UART incompatible');
+  notifier.addEventListener('characteristicvaluechanged',onData);await notifier.startNotifications();
+  connecting=false;connected=true;clearArm();note('Connecté à '+device.name+'. Arme pour démarrer.');
+ }catch(e){fail(e);}finally{connecting=false;status();}
+}
+$('connect').onclick=connect;
+$('arm').onclick=async()=>{
+ if(armed){stop();return;}
+ if(!connected||arming||busy||urgent||document.hidden)return;
+ clearArm();arming=true;busy=true;const token=epoch;status();note('Armement demandé…');
+ armTimer=setTimeout(()=>{if(arming){stop();note('Pas de confirmation : arrêt demandé.');}},1200);
+ try{await rawWrite('A');}catch(e){if(token===epoch)fail(e);}
+ finally{if(token===epoch){busy=false;status();pump();}}
+};
+// Two independent pointer captures allow simultaneous two-thumb control.
+function update(which,value){
+ if(!canDrive())return;
+ if(which==='power')power=Math.max(-100,Math.min(100,Math.round(value)));
+ else angle=Math.max(-30,Math.min(30,Math.round(value)));
+ render();pump();
+}
+function cancelInputs(){for(const item of sticks)item.cancel();}
+function bindStick(id,which,max,vertical){
+ const el=$(id);let pointer=null;
+ const finish=(e,cancelled=false)=>{
+  if(pointer!==e.pointerId)return;pointer=null;el.classList.remove('active');
+  if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);
+  if(cancelled||which==='angle'||!holdPower)update(which,0);
+ };
+ const move=e=>{
+  const r=el.getBoundingClientRect();
+  const travel=(vertical?r.height:r.width)*.30;
+  let frac=vertical?(r.top+r.height/2-e.clientY)/travel:(e.clientX-r.left-r.width/2)/travel;
+  frac=Math.max(-1,Math.min(1,frac));if(Math.abs(frac)<.045)frac=0;
+  update(which,frac*max);
+ };
+ const cancel=()=>{
+  const p=pointer;pointer=null;el.classList.remove('active');
+  if(p!==null&&el.hasPointerCapture(p))el.releasePointerCapture(p);
+ };
+ sticks.push({cancel,which});
+ el.addEventListener('pointerdown',e=>{if(!canDrive()||pointer!==null||e.button!==0)return;e.preventDefault();if(which==="power")for(const item of sticks)if(item.which==="preset")item.cancel();pointer=e.pointerId;el.setPointerCapture(pointer);el.classList.add('active');move(e);});
+ el.addEventListener('pointermove',e=>{if(e.pointerId===pointer){e.preventDefault();move(e);}});
+ el.addEventListener('pointerup',e=>finish(e));
+ el.addEventListener('pointercancel',e=>finish(e,true));
+ el.addEventListener('lostpointercapture',e=>finish(e,true));
+ el.addEventListener('keydown',e=>{if(!canDrive())return;const increment=which==='power'?10:5;const v=which==='power'?power:angle;let next=v;
+ if(e.key==='Home'||e.key===' '){next=0;}else if(e.key==='ArrowUp'||e.key==='ArrowRight'){next+=increment;}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){next-=increment;}else{return;}e.preventDefault();update(which,next);});
+ el.addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.key)&&(which==='angle'||!holdPower))update(which,0);});
+}
+bindStick('throttle','power',100,true);bindStick('steering','angle',30,false);
+function clearAxis(which){for(const item of sticks)if(item.which===which||(which==='power'&&item.which==='preset'))item.cancel();update(which,0);}
+$('neutral').onclick=()=>clearAxis('power');$('center').onclick=()=>clearAxis('angle');
+$('hold').onchange=()=>{holdPower=canDrive()&&$('hold').checked;if(!holdPower)clearAxis('power');render();};
+document.querySelectorAll('[data-power]').forEach(b=>{
+ let p=null;
+ const release=(e,cancelled=false)=>{if(p!==e.pointerId)return;p=null;if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);if(cancelled||!holdPower)clearAxis('power');};
+ b.addEventListener('pointerdown',e=>{if(!canDrive()||e.button!==0||p!==null)return;e.preventDefault();p=e.pointerId;b.setPointerCapture(p);for(const item of sticks)if(item.which==='power'||(item.which==='preset'&&item.element!==b))item.cancel();update('power',Number(b.dataset.power));});
+ b.addEventListener('pointerup',e=>release(e));b.addEventListener('pointercancel',e=>release(e,true));b.addEventListener('lostpointercapture',e=>release(e,true));
+ b.addEventListener('keydown',e=>{if(canDrive()&&(e.key===' '||e.key==='Enter')){e.preventDefault();update('power',Number(b.dataset.power));}});
+ b.addEventListener('keyup',e=>{if((e.key===' '||e.key==='Enter')&&!holdPower){e.preventDefault();clearAxis('power');}});
+ sticks.push({which:'preset',element:b,cancel:()=>{const id=p;p=null;if(id!==null&&b.hasPointerCapture(id))b.releasePointerCapture(id);}});
+});
+$('demo').onclick=()=>{if(connected||connecting)return;demo=!demo;clearArm();note(demo?'Simulation : aucun ordre envoyé au bateau.':'Mode démo terminé.');};
+$('stop').onclick=stop;
+setInterval(pump,125);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else status();});
+window.addEventListener('pagehide',stop);
+window.addEventListener('blur',()=>{if(armed||arming||demo)stop();});
+window.addEventListener('orientationchange',()=>{if(armed||arming||demo)stop();});
+render();status();
+</script>
+</body>
+</html>
